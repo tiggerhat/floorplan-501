@@ -64,7 +64,7 @@
           ${sel.kind==='window'?field('sill','窗台高度',h.sill,0,2799)+field('height','窗高',h.head-h.sill,1,2800):''}
           ${sel.kind==='window'?`<label class="full">窗型<select name="windowStyle">${G.openingPresets.filter(p=>p.kind==='window').map(p=>`<option value="${p.style}" ${state.geometry.windowStyles[sel.index].style===p.style?'selected':''}>${p.name}</option>`).join('')}</select></label>${field('panels','窗扇 / 分格数',state.geometry.windowStyles[sel.index].panels,1,6)}`:''}
           ${sel.kind==='slide'?`${field('height','门高',obj.height,100,2800)}<label>门扇数<select name="panels">${[2,3,4].map(n=>`<option ${obj.panels===n?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
-          ${sel.kind==='wall'?`<label class="full">墙段标识<select name="wallType"><option value="u" ${obj[4]!=='s'?'selected':''}>一般墙段 · 性质待核</option><option value="s" ${obj[4]==='s'?'selected':''}>原图深色 / 疑似结构段 · 待核</option></select></label>
+          ${sel.kind==='wall'?`<label class="full">墙段标识<select name="wallType"><option value="u" ${obj[4]!=='s'?'selected':''}>一般墙段 · 未标明</option><option value="s" ${obj[4]==='s'?'selected':''}>承重墙 · 原图黑色实心墙</option></select></label>
             <label class="full check"><input type="checkbox" name="link" ${linkRoomFaces?'checked':''}>侧移时联动同线房间边界</label>`:''}
           <div class="actions full"><button class="btn" type="button" id="geometryDuplicate">复制</button><button class="btn danger" type="button" id="geometryDelete">删除</button></div><p class="full geometry-help" id="geometryAutoStatus" role="status">修改后自动应用并保存</p>
           ${sel.kind==='door'?'<div class="actions full"><button class="btn" type="button" id="doorHinge">换铰链侧</button><button class="btn" type="button" id="doorSwing">反向开启</button></div>':''}
@@ -72,7 +72,7 @@
           </form><p class="geometry-help">墙与窗的位置可独立调整。房间边界可单独编辑；新门窗与墙相交时自动留洞。</p></section>`;
       }
     }else content+=`<section><h3>从上方工具开始</h3><p class="geometry-help">「画墙」「画窗」「画门」沿水平或垂直方向绘制。「画房间」拖出矩形，之后可编辑任意顶点。</p><p class="geometry-help">窗和门从已有墙上起笔时，自动匹配墙的方向与厚度。</p></section>`;
-    content+=`<section><p id="geometryError" class="geometry-error" role="alert"></p><div class="actions"><button class="btn" id="geometryExport">导出户型备份</button><button class="btn" id="geometryImport">导入方案</button></div><p class="geometry-help">${window.FLOORPLAN_CLOUD?.enabled?'修改自动保存到当前用户的云端空间，也可导出 JSON 备份。':'修改自动保存在此浏览器。跨设备请导出 JSON。'}编辑的是数字模型，墙体性质仍待核验。</p><button class="btn" id="geometryDone">退出户型编辑</button></section>`;
+    content+=`<section><p id="geometryError" class="geometry-error" role="alert"></p><div class="actions"><button class="btn" id="geometryExport">导出户型备份</button><button class="btn" id="geometryImport">导入方案</button></div><p class="geometry-help">${window.FLOORPLAN_CLOUD?.enabled?'修改自动保存到当前用户的云端空间，也可导出 JSON 备份。':'修改自动保存在此浏览器。跨设备请导出 JSON。'}黑色实心墙按原图标记为承重墙。</p><button class="btn" id="geometryDone">退出户型编辑</button></section>`;
     panel.innerHTML=content;
     panel.querySelectorAll('[data-opening-preset]').forEach(b=>b.onclick=()=>{const p=G.openingPresets.find(p=>p.id===b.dataset.openingPreset);setMode(p.kind,p.id);closeDrawers();});
     panel.querySelectorAll('[data-facility-preset]').forEach(b=>b.onclick=()=>{setMode('facility',b.dataset.facilityPreset);closeDrawers();});
@@ -129,8 +129,12 @@
         g=G.replaceRect(g,sel.kind,sel.index,rect,linkRoomFaces);
         if(sel.kind==='wall')g.WALLS[sel.index][4]=fields.get('wallType');
         if(sel.kind==='window')g.windowHeights[sel.index]={sill:get('sill'),head:get('sill')+get('height')};
-        if(sel.kind==='window')g.windowStyles[sel.index]={style:fields.get('windowStyle'),panels:get('panels')};
-        if(sel.kind==='slide'){g.SLIDES[sel.index].height=get('height');g.SLIDES[sel.index].panels=get('panels');}
+        if(sel.kind==='window'){
+          const prev=g.windowStyles[sel.index],style=fields.get('windowStyle'),panels=get('panels');
+          if(g.windowProfiles&&(prev.style!==style||prev.panels!==panels))g.windowProfiles[sel.index]=null;
+          g.windowStyles[sel.index]={style,panels};
+        }
+        if(sel.kind==='slide'){if(g.SLIDES[sel.index].panels!==get('panels'))delete g.SLIDES[sel.index].profile;g.SLIDES[sel.index].height=get('height');g.SLIDES[sel.index].panels=get('panels');}
         return change(g);
       }
     }catch(e){error(e.message);return false;}
@@ -139,6 +143,10 @@
     const sel=current();if(!valueOf(sel))return;
     try{
       const g=G.remove(state.geometry,sel.kind,sel.index);
+      if(sel.kind==='window'){
+        g.windowProfiles?.splice(sel.index,1);
+        if(g.railingWindows)g.railingWindows=g.railingWindows.filter(i=>i!==sel.index).map(i=>i>sel.index?i-1:i);
+      }
       change(g,()=>{
         if(sel.kind==='wall')state.demolished=state.demolished.filter(id=>+id.slice(1)!==sel.index).map(id=>'w'+(+id.slice(1)>sel.index?+id.slice(1)-1:+id.slice(1)));
         ui.sel=null;
@@ -149,7 +157,11 @@
     const sel=current();if(!sel||sel.kind==='room')return;
     const g=G.clone(state.geometry),r=G.moveRect(rectOf(sel),400,400),obj=valueOf(sel,g);
     g[key[sel.kind]].push(sel.kind==='door'?G.resizeDoor(obj,r):['slide','facility'].includes(sel.kind)?{...obj,rect:r.slice(0,4)}:r.slice(0,4).concat(obj.slice(4)));
-    if(sel.kind==='window'){g.windowHeights.push(G.clone(g.windowHeights[sel.index]));g.windowStyles.push(G.clone(g.windowStyles[sel.index]));}
+    if(sel.kind==='window'){
+      g.windowHeights.push(G.clone(g.windowHeights[sel.index]));g.windowStyles.push(G.clone(g.windowStyles[sel.index]));
+      if(g.windowProfiles)g.windowProfiles[g.WINS.length-1]=G.clone(g.windowProfiles[sel.index]||null);
+      if(g.railingWindows?.includes(sel.index))g.railingWindows.push(g.WINS.length-1);
+    }
     change(g,()=>ui.sel={kind:'geometry',geoKind:sel.kind,index:g[key[sel.kind]].length-1});
   }
   function nearestWall(p,maxDistance){

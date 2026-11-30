@@ -10,6 +10,8 @@
 <title>501 户型编辑器</title>
 <link rel="stylesheet" href="geometry-editor.css?v=2.1.0">
 <script src="geometry-core.js?v=3.2.0"></script>
+<script src="default-plan.js?v=4.0.0"></script>
+<script src="opening-profiles.js?v=4.0.0"></script>
 <link rel="stylesheet" href="cloud-sync.css?v=3.0.0">
 <script src="cloud-config.js?v=3.0.0"></script>
 <style>
@@ -269,7 +271,7 @@ main.drawer-panel #fab{opacity:0;visibility:hidden}
       <button class="btn chip on" data-layer="labels" data-en="Rooms">房间</button>
       <button class="btn chip on" data-layer="furn" data-en="Furniture">家具</button>
       <button class="btn chip" data-layer="grid" data-en="Grid">网格</button>
-      <button class="btn chip" data-layer="bearing" data-en="Bearing walls">待核墙段</button>
+      <button class="btn chip" data-layer="bearing" data-en="Bearing walls">承重墙</button>
       <button class="btn chip on" data-layer="wallSnap" title="拖动家具时贴墙吸附" data-en-title="Snap furniture to walls while dragging" data-en="Wall snap">贴墙吸附</button>
     </div>
     <div class="grp only3d">
@@ -294,7 +296,7 @@ main.drawer-panel #fab{opacity:0;visibility:hidden}
         <button class="btn" id="exportPng" data-en="Export image">导出图片</button>
         <button class="btn" id="exportJson" data-en="Export plan JSON">导出方案 JSON</button>
         <button class="btn" id="importJson" data-en="Import plan">导入方案</button>
-        <button class="btn danger" id="reset" data-en="Reset to default">重置为默认方案</button>
+        <button class="btn danger" id="reset" data-en="Reset to default">重置为原始户型</button>
       </div></details>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
   </header>
@@ -357,7 +359,7 @@ main.drawer-panel #fab{opacity:0;visibility:hidden}
     <span id="tip"></span>
   </footer>
 </div>
-<div id="toast" role="status" aria-live="polite"></div><div id="geometryNotice">修改自动存于本机 · 文件 → 导出方案可备份 · 墙体性质待核</div>
+<div id="toast" role="status" aria-live="polite"></div><div id="geometryNotice">修改自动存于本机 · 黑色实心墙为承重墙 · 文件 → 导出方案可备份</div>
 
 <script>
 /* ======================= 多语言（中文 / English，默认中文） ======================= */
@@ -400,20 +402,19 @@ function applyStaticLang(){
   document.querySelectorAll('#langSel [data-lang]').forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
-/* 501：单位 mm，图像描摹近似值。s/u 均未核实，禁止拆改。详见说明。 */
-const WALLS = [[930, 2150, 1230, 6790, "s"], [7480, 2150, 7770, 7080, "s"], [930, 6790, 5690, 7030, "u"], [5690, 6790, 5940, 8650, "s"], [5690, 9830, 5940, 13480, "s"], [4120, 13240, 5690, 13480, "s"], [0, 13240, 4120, 13480, "u"], [0, 15050, 250, 18080, "s"], [250, 15050, 1240, 15280, "s"], [2210, 15050, 2970, 15280, "s"], [2210, 15280, 2450, 18080, "s"], [0, 17970, 2210, 18080, "u"], [2210, 18080, 2450, 20080, "u"], [7480, 18080, 7710, 20080, "u"], [7480, 7080, 7730, 10500, "u"], [10510, 5420, 10630, 10610, "u"], [8700, 10500, 10510, 10610, "u"], [7730, 5170, 8200, 5420, "s"], [10480, 5170, 11140, 5420, "u"], [15080, 5170, 15330, 6780, "s"], [15080, 8880, 15330, 9540, "s"], [15080, 10360, 15330, 12000, "s"], [10630, 5170, 11070, 5420, "u"], [14280, 5170, 15080, 5420, "s"], [12200, 8880, 15080, 9040, "u"], [10630, 9470, 11210, 9580, "u"], [12200, 9040, 12410, 9540, "u"], [12280, 10360, 12500, 11760, "s"], [12280, 9040, 12500, 9540, "u"], [12280, 11760, 14230, 12010, "s"], [14230, 11760, 15330, 12010, "u"], [13990, 12010, 14230, 12800, "u"], [12280, 12030, 12410, 12800, "u"], [13990, 12800, 14230, 14510, "u"], [12280, 13790, 12410, 14510, "u"], [12280, 14390, 13990, 14510, "u"], [7480, 12030, 7730, 13160, "u"], [7480, 13160, 7730, 17970, "s"], [8700, 12030, 11140, 12260, "u"], [10870, 12260, 11140, 12910, "u"], [10870, 13790, 11140, 14120, "u"], [10870, 14120, 11140, 17970, "s"], [7730, 17970, 8210, 18510, "u"], [10080, 17970, 10870, 18510, "u"], [13990, 14510, 14230, 17970, "s"]];
-const WINS = [[930, 0, 7770, 310], [930, 310, 1230, 2150], [7480, 310, 7770, 2150], [0, 13480, 250, 15050], [2450, 19840, 7480, 20080], [7960, 4430, 8200, 5170], [8200, 4430, 10480, 4670], [10480, 4430, 10710, 5170], [11070, 4430, 11310, 5170], [11310, 4430, 14280, 4670], [14280, 4430, 14510, 5170], [15080, 6780, 15330, 8880], [15080, 9540, 15330, 10360], [8210, 18270, 10080, 18510], [11140, 17970, 11370, 18700], [11370, 18440, 13990, 18700], [13990, 17970, 14230, 18700]];
-const DOORS = [{"name": "入户门", "rect": [5690, 8650, 5940, 9830], "h": [5690, 9830], "c": [0, -1], "o": [-1, 0], "len": 1180, "entry": true}, {"name": "上排左卧室门", "rect": [7730, 10500, 8700, 10610], "h": [7730, 10500], "c": [1, 0], "o": [0, -1], "len": 970}, {"name": "上排右卧室门", "rect": [11210, 9470, 12200, 9670], "h": [12200, 9540], "c": [-1, 0], "o": [0, -1], "len": 990}, {"name": "上卫生间门", "rect": [12280, 9540, 12500, 10360], "h": [12500, 9540], "c": [0, 1], "o": [1, 0], "len": 820}, {"name": "书房门", "rect": [7730, 12030, 8700, 12260], "h": [7730, 12260], "c": [1, 0], "o": [0, 1], "len": 970}, {"name": "下排右卧室门", "rect": [10870, 12910, 11140, 13790], "h": [11140, 12910], "c": [0, 1], "o": [1, 0], "len": 880}, {"name": "下卫生间门", "rect": [12280, 12800, 12410, 13790], "h": [12410, 13790], "c": [0, -1], "o": [1, 0], "len": 990}];
-const SLIDES = [];
-const ROOMS = [{"id": "living", "name": "客厅及连通休闲区", "poly": [[1230, 310], [7480, 310], [7480, 6790], [1230, 6790]], "mat": "tile800", "at": [4350, 4200], "counted": true}, {"id": "bed1", "name": "上排左卧室", "poly": [[7730, 5420], [10510, 5420], [10510, 10500], [7730, 10500]], "mat": "tile800", "at": [9170, 7700], "counted": true}, {"id": "master", "name": "上排右卧室", "poly": [[10630, 5420], [15080, 5420], [15080, 8880], [12200, 8880], [12200, 9470], [10630, 9470]], "mat": "tile800", "at": [13100, 7110], "counted": true}, {"id": "mbath", "name": "上卫生间", "poly": [[12500, 9040], [15080, 9040], [15080, 11760], [12500, 11760]], "mat": "tile800", "at": [13770, 10210], "counted": true}, {"id": "bath2", "name": "下卫生间", "poly": [[12410, 12030], [13990, 12030], [13990, 14390], [12410, 14390]], "mat": "tile800", "at": [13150, 13240], "counted": true}, {"id": "study", "name": "书房（原卧室）", "poly": [[7730, 12260], [10870, 12260], [10870, 17970], [7730, 17970]], "mat": "tile800", "at": [9250, 15600], "counted": true}, {"id": "bed2", "name": "下排右卧室", "poly": [[11140, 12910], [12280, 12910], [12280, 14510], [13990, 14510], [13990, 17970], [11140, 17970]], "mat": "tile800", "at": [12580, 16620], "counted": true}, {"id": "dining", "name": "餐厨区", "poly": [[250, 13480], [5940, 13480], [5940, 14070], [7480, 14070], [7480, 19840], [2450, 19840], [2450, 15050], [250, 15050]], "mat": "tile800", "at": [4600, 16700], "counted": true}, {"id": "service", "name": "生活阳台／服务间", "poly": [[250, 15280], [2210, 15280], [2210, 17970], [250, 17970]], "mat": "tile800", "at": [1160, 16780], "counted": true}, {"id": "hall", "name": "过道", "poly": [[5940, 7080], [7480, 7080], [7480, 10610], [10630, 10610], [10630, 9670], [12280, 9670], [12280, 12910], [11140, 12910], [11140, 12030], [7480, 12030], [7480, 14070], [5940, 14070]], "mat": "tile800", "at": [6790, 11820], "counted": true}, {"id": "bay1", "name": "上左飘窗", "poly": [[8200, 4670], [10480, 4670], [10480, 5420], [8200, 5420]], "mat": "tile800", "at": [9300, 5060], "counted": false}, {"id": "bay2", "name": "上右飘窗", "poly": [[11310, 4670], [14280, 4670], [14280, 5420], [11310, 5420]], "mat": "tile800", "at": [12720, 5060], "counted": false}, {"id": "bay3", "name": "下右飘窗", "poly": [[11370, 17970], [13990, 17970], [13990, 18440], [11370, 18440]], "mat": "tile800", "at": [12660, 18190], "counted": false}];
-// Fill original opening spans with host walls. Rendering subtracts each current opening,
-// so shrinking or deleting a window/door correctly restores the surrounding wall.
-const BASE_GEOMETRY = FloorGeometry.normalize({WALLS:[...WALLS,...WINS.map(r=>[...r,'u']),...DOORS.map(d=>[...d.rect,'u'])],WINS,DOORS,SLIDES,ROOMS,
-  windowHeights:WINS.map((_,i)=>({sill:(i>=5&&i<=10||i>=14)?450:900,head:2400}))});
+/* Shared original 501 template; current user geometry remains independently editable. */
+const BASE_GEOMETRY = FloorGeometry.normalize(DefaultFloorplan501.geometry);
+const {WALLS,WINS,DOORS,SLIDES,ROOMS} = FloorGeometry.clone(BASE_GEOMETRY);
 function syncGeometryArrays(){
   const arrays={WALLS,WINS,DOORS,SLIDES,ROOMS};
   FloorGeometry.keys.forEach(k=>arrays[k].splice(0,arrays[k].length,...state.geometry[k]));
-  Object.assign(BOUNDS,FloorGeometry.bounds(state.geometry));
+  const bounds=FloorGeometry.bounds(state.geometry);
+  if(state.geometry.templateId===DefaultFloorplan501.id){
+    const right=Math.max(bounds.x+bounds.w,17000),bottom=Math.max(bounds.y+bounds.h,22350);
+    bounds.x=Math.min(bounds.x,-2400);bounds.y=Math.min(bounds.y,-2600);
+    bounds.w=right-bounds.x;bounds.h=bottom-bounds.y;
+  }
+  Object.assign(BOUNDS,bounds);
 }
 const MATS = {
   wood:    {name:'橡木地板', price:320, sw:'#d8b88a'},
@@ -475,7 +476,7 @@ function load(){
   return null;
 }
 function fixState(s){
-  const geometry=FloorGeometry.normalize(s.geometry||BASE_GEOMETRY);
+  const geometry=OpeningProfiles.align(FloorGeometry.normalize(s.geometry||BASE_GEOMETRY));
   if(!Array.isArray(s.furniture)||s.furniture.length>3000) throw new Error('家具数据无效');
   s.furniture.forEach(f=>{if(!f||typeof f.id!=='string'||!/^[a-zA-Z0-9_-]+$/.test(f.id)||typeof f.type!=='string'||typeof f.name!=='string'||typeof f.color!=='string'||!/^#[a-fA-F0-9]{3,8}$/.test(f.color)||![f.cx,f.cy,f.w,f.d,f.rot].every(Number.isFinite)||f.w<=0||f.d<=0)throw new Error('家具坐标、尺寸或颜色无效');});
   const rooms={}; geometry.ROOMS.forEach(r=>{const st=s.rooms?.[r.id];rooms[r.id]={name:typeof st?.name==='string'?st.name:r.name,mat:MATS[st?.mat]?st.mat:(MATS[r.mat]?r.mat:'tile800')};});
@@ -688,12 +689,24 @@ function renderFacilities(){
     const color=f.type==='column'?'#8f897d':'#aab5b4';
     return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" stroke="#464b4b" stroke-width="1" vector-effect="non-scaling-stroke"/><rect x="${x+inset}" y="${y+inset}" width="${Math.max(0,w-2*inset)}" height="${Math.max(0,h-2*inset)}" fill="none" stroke="#66716f" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${(x+x1)/2}" y="${(y+y1)/2}" text-anchor="middle" dominant-baseline="central" font-size="${Math.max(45,Math.min(105,w/(f.name.length*.8),h*.23))}" fill="#273638">${esc(f.name)}</text></g>`;
   }).join('');
+  // Conventional stair/elevator symbols follow their editable room boundaries.
+  $('#gFacilities').innerHTML+=ROOMS.filter(r=>r.category==='common'&&(r.id==='stairs'||r.id==='lift1'||r.id==='lift2')).map(r=>{
+    const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);
+    const x=Math.min(...xs)+180,y=Math.min(...ys)+180,w=Math.max(...xs)-x-180,h=Math.max(...ys)-y-180;
+    const stroke='fill="none" stroke="#8f9697" stroke-width="1" vector-effect="non-scaling-stroke"';
+    if(r.id==='stairs'){
+      const mid=y+h/2;
+      return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" ${stroke}/><path d="M${x} ${mid}H${x+w}" ${stroke}/>${Array.from({length:13},(_,i)=>`<path d="M${x+w*i/12} ${y}V${y+h}" ${stroke}/>`).join('')}</g>`;
+    }
+    const size=Math.min(w,h);
+    return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${size}" height="${size}" ${stroke}/><path d="M${x} ${y}l${size} ${size}m${-size} 0l${size} ${-size}" ${stroke}/></g>`;
+  }).join('');
 }
 
 function renderWalls(){
   $('#gWalls').innerHTML = FloorGeometry.solidRects(state.geometry).map(({rect:w,index:i}) => {
     const [x0,y0,x1,y1,k] = w, id = 'w'+i, dem = state.demolished.includes(id);
-    let fill = k==='s' ? (ui.layers.bearing ? '#b77b36' : '#363a3d') : k==='low' ? '#e9e3d8' : k==='e' ? '#8f897d' : '#a7a195';
+    let fill = k==='s' ? (ui.layers.bearing ? '#b77b36' : '#202124') : k==='low' ? '#e9e3d8' : k==='e' ? '#8f897d' : '#a7a195';
     let ex = k==='low' ? 'stroke="#8f897d" stroke-width="1" vector-effect="non-scaling-stroke"' : '';
     if (dem){ fill = 'rgba(198,91,58,.12)'; ex = 'stroke="#c65b3a" stroke-width="1.2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"'; }
     return `<rect class="wall" data-wall="${id}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="${fill}" ${ex}/>`;
@@ -707,6 +720,8 @@ function renderOpenings(){
     const w = x1-x0, h = y1-y0;
     const spec=state.geometry.windowStyles[index],hz=w>=h,n=spec.panels;
     s += `<g data-window-style="${spec.style}" data-window-index="${index}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#f7fbfd" ${WS}/>`;
+    const profile=OpeningProfiles.svg(state.geometry.windowProfiles?.[index],[x0,y0,x1,y1],WS);
+    if(profile){s+=profile+'</g>';return;}
     if (w >= h) [1/3,2/3].forEach(t => s += `<line x1="${x0}" y1="${y0+h*t}" x2="${x1}" y2="${y0+h*t}" ${WS}/>`);
     else [1/3,2/3].forEach(t => s += `<line x1="${x0+w*t}" y1="${y0}" x2="${x0+w*t}" y2="${y1}" ${WS}/>`);
     for(let j=1;j<n;j++)s+=hz?`<path d="M${x0+w*j/n} ${y0}V${y1}" ${WS}/>`:`<path d="M${x0} ${y0+h*j/n}H${x1}" ${WS}/>`;
@@ -725,7 +740,9 @@ function renderOpenings(){
     s += `<polygon points="${hx},${hy} ${ox},${oy} ${ox+d.c[0]*T},${oy+d.c[1]*T} ${hx+d.c[0]*T},${hy+d.c[1]*T}" fill="#fff" stroke="${col}" stroke-width="${d.entry?1.8:1}" vector-effect="non-scaling-stroke"/>`;
     s += `<path d="M${ox} ${oy}A${L} ${L} 0 0 ${sweep} ${cx} ${cy}" fill="none" ${DS} stroke-dasharray="5 3" opacity=".7"/>`;
   });
-  SLIDES.forEach(({rect:[x0,y0,x1,y1],v,panels},index) => {
+  SLIDES.forEach(({rect:[x0,y0,x1,y1],v,panels,profile},index) => {
+    const native=OpeningProfiles.svg(profile,[x0,y0,x1,y1],DS);
+    if(native){s+=`<g data-sliding-door="${index}" data-panels="${panels}"><rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="#f7fbfd"/>${native}</g>`;return;}
     const L=v?y1-y0:x1-x0,step=L/panels,leaf=step+Math.min(50,step*.1),mid=v?(x0+x1)/2:(y0+y1)/2;
     s+=`<g data-sliding-door="${index}" data-panels="${panels}">`;
     for(let k=0;k<panels;k++){
@@ -734,8 +751,11 @@ function renderOpenings(){
     }
     s+='</g>';
   });
-  // 501 入户箭头（与原始图相同朝向）
-  s += `<path d="M4300 9250H5500M5300 9050L5500 9250L5300 9450" fill="none" stroke="#b5653a" stroke-width="25"/><text x="4300" y="9000" font-size="220">入户</text>`;
+  // Derive the entry marker from the actual door, including after moving it.
+  DOORS.filter(d=>d.entry).forEach(d=>{
+    const [x0,y0,x1,y1]=d.rect,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    s += `<text x="${cx}" y="${cy-250}" font-size="180" text-anchor="middle" fill="#b5653a">${tr('入户','Entry')}</text>`;
+  });
   $('#gOpen').innerHTML = s;
 }
 
@@ -763,8 +783,15 @@ function renderDims(){
   };
   const g = $('#gDims');
   const bx=BOUNDS.x+2000,by=BOUNDS.y+1800,bw=BOUNDS.w-4000,bh=BOUNDS.h-4300;
-  g.innerHTML = chain(true,by-700,bx,[Math.round(bw)]) + chain(false,bx-750,by,[Math.round(bh)])
-    + `<text x="${bx+bw/2}" y="${by-1250}" font-size="220" text-anchor="middle">501 · 当前模型外围尺寸（mm）· 原图局部尺寸待核</text>`;
+  if(state.geometry.templateId===DefaultFloorplan501.id){
+    const {top,left,bottom}=DefaultFloorplan501.dimensions;
+    g.innerHTML=chain(true,top.at,top.start,top.segments)+chain(false,left.at,left.start,left.segments)+chain(true,bottom.at,bottom.start,bottom.segments)
+      + `<text x="7600" y="-2100" font-size="220" text-anchor="middle">${tr('501 · 原图标注尺寸（mm）','501 · Original drawing dimensions (mm)')}</text>`
+      + `<text x="7600" y="21800" font-size="175" text-anchor="middle">${tr('黑色实心墙为承重墙 · 未标注局部尺寸按图估算','Solid black: bearing walls · Unlabelled details are traced estimates')}</text>`;
+  }else{
+    g.innerHTML = chain(true,by-700,bx,[Math.round(bw)]) + chain(false,bx-750,by,[Math.round(bh)])
+      + `<text x="${bx+bw/2}" y="${by-1250}" font-size="220" text-anchor="middle">${tr('当前模型外围尺寸（mm）','Current model dimensions (mm)')}</text>`;
+  }
   g.setAttribute('display', ui.layers.dims ? 'inline' : 'none');
 }
 
@@ -850,7 +877,7 @@ function overviewPanel(){
   }).join('');
   const tot = ROOMS.filter(r => r.counted !== false).reduce((a,r) => a + area(r.poly), 0);
   const byMat = {};
-  ROOMS.forEach(r => { const m = state.rooms[r.id].mat; byMat[m] = (byMat[m]||0) + area(r.poly); });
+  ROOMS.filter(r=>r.category!=='common').forEach(r => { const m = state.rooms[r.id].mat; byMat[m] = (byMat[m]||0) + area(r.poly); });
   let cost = 0;
   const matRows = Object.entries(byMat).map(([m,a]) => { const c = a*MATS[m].price*1.05; cost += c;
     return `<tr><td><span class="sw" style="background:${MATS[m].sw}"></span>${nm(MATS[m].name)}</td><td class="r">${fmt(a,1)} m²</td><td class="r">¥${Math.round(c).toLocaleString()}</td></tr>`; }).join('');
@@ -860,7 +887,7 @@ function overviewPanel(){
   <section><h3>${tr('房间面积','Room Areas')} <small>${tr('点击查看 / 更换地面','Click to view / change flooring')}</small></h3>
     <table>${rows}</table>
     <div class="total"><span>${tr('描摹分区面积（估算）','Traced area (approx.)')}</span><b>${fmt(tot)} m²</b></div>
-    <div class="muted" style="font-size:11px;margin-top:4px">${tr('* 飘窗单列；面积来自图像描摹，不作为实测面积或材料下单依据','* Bay windows are excluded; areas use net inner wall dimensions')}</div></section>
+    <div class="muted" style="font-size:11px;margin-top:4px">${tr('* 阳台、飘窗和公共区域单列；面积按图估算，公共区域不计入材料估算','* Balconies, bay windows and shared areas are separate; shared areas are excluded from flooring estimates')}</div></section>
   <section><h3>${tr('地面材料估算','Flooring Estimate')} <small>${tr('含 5% 损耗','incl. 5% waste')}</small></h3>
     <table>${matRows}</table>
     <div class="total"><span>${tr('地面材料合计','Flooring total')}</span><b>¥${Math.round(cost).toLocaleString()}</b></div></section>
@@ -1045,7 +1072,8 @@ function addItem(it, x, y){
 }
 function toggleWall(id){
   const w = WALLS[+id.slice(1)];
-  if (w[4]!=='n') return toast('该墙体属性尚未核实，已锁定；请依据结构图确认后修改几何数据');
+  if (w[4]==='s') return toast(tr('承重墙不可拆除（原图黑色实心墙）', 'Bearing walls cannot be removed (solid black in the original plan)'));
+  if (w[4]!=='n') return toast(tr('该墙段性质未标明，暂不支持拆除', 'This wall is unclassified and cannot be removed'));
   if (w[4]==='e') return toast(tr('外墙属于建筑外围护结构，不建议拆除', 'Exterior walls are part of the building envelope and should not be removed'));
   const on = state.demolished.includes(id);
   mutate(() => state.demolished = on ? state.demolished.filter(x => x!==id) : [...state.demolished, id]);
@@ -1064,7 +1092,7 @@ function syncModeHint(){
   const hints = {select:'',geometry:'点选墙窗可改尺寸；拖动端点伸缩，拖动对象移动',
     measure:COARSE ? tr('按住拖出测量线，或依次点两点 · 靠近墙面自动吸附 · 点「选择」退出', 'Hold and drag a line, or tap two points · snaps to walls · tap "Select" to exit')
       : tr('点击两点（或按住拖动）测量距离 · 靠近墙面自动吸附 · Shift 锁定水平/垂直 · Esc 取消', 'Click two points (or drag) to measure · snaps to walls · Shift locks horizontal/vertical · Esc cancels'),
-    demolish:tr('501 墙体承重属性均未核实，暂锁定拆改；深灰为原图深色段', 'Click a grey non-bearing wall to remove it, click again to restore · black bearing walls cannot be removed')};
+    demolish:tr('黑色实心墙为承重墙，不可拆除；其余未标明墙段仍保留拆改限制', 'Solid black walls are bearing walls and cannot be removed; unclassified walls remain locked')};
   const h = $('#modehint'); h.textContent = hints[ui.tool]; h.classList.toggle('show', !!hints[ui.tool]);
 }
 
@@ -1441,7 +1469,7 @@ $('#fileIn').onchange = e => {
   });
   e.target.value = '';
 };
-$('#reset').onclick = () => { if (confirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))){ const b = snap(); state = defaultState(); ui.sel = null; commit(b); renderAll(); } };
+$('#reset').onclick = () => { if (confirm(tr('恢复为按原始图重绘的 501 户型，并清空当前家具和装修？（可撤销，建议先导出备份）', 'Reset to the default design? (undoable)'))){ const b = snap(); state = defaultState(); ui.sel = null; commit(b); renderAll(); fitView(); } };
 // 横竖屏切换、表头换行等都会改变画布尺寸；尺寸从 0 恢复（如首次布局）时重新适应窗口
 // 其余尺寸变化（收起 / 展开面板等）保持画面中心不动
 let lastW = 0, lastH = 0;
@@ -1466,7 +1494,7 @@ buildDefs(); buildLib(); renderOpenings(); renderDims();
 $('#tip').textContent = TIPS()['2d'];
 fitView(); renderAll();
 </script>
-<script src="geometry-editor.js?v=3.2.1"></script>
+<script src="geometry-editor.js?v=4.0.0"></script>
 <script src="cloud-sync.js?v=3.0.1"></script>
 <script type="module">
 /* ============================================================
@@ -2258,13 +2286,14 @@ function buildArch(){
     colliders.push([wx(x0),wz(y0),wx(x1),wz(y1)]);
   });
   ROOMS.forEach(r => {
-    const m = floorMat(state.rooms[r.id].mat), bay = r.counted === false;
+    const m = floorMat(state.rooms[r.id].mat), bay = r.category==='bay'||(!r.category&&r.counted===false);
     const geo = bay ? new THREE.ExtrudeGeometry(shapeOf(r.poly), {depth:.45, bevelEnabled:false}) : new THREE.ShapeGeometry(shapeOf(r.poly));
     geo.rotateX(-Math.PI/2);
     const fl = new THREE.Mesh(geo, bay ? [m, mat('#e9e4da')] : m);
     fl.receiveShadow = true; fl.userData.room = r.id;
     if (bay){ fl.castShadow = true; archUp.add(fl); } else archFloor.add(fl);
     // 天花：法线朝下，只在室内仰视时可见
+    if(r.category==='balcony')return;
     const cg = new THREE.ShapeGeometry(shapeOf(r.poly, true)); cg.rotateX(Math.PI/2);
     const ceil = new THREE.Mesh(cg, mat('#fbfaf7', {roughness:1})); ceil.position.y = H; ceil.visible = top >= H; archUp.add(ceil);
     if (r.at){
@@ -2283,7 +2312,7 @@ function buildArch(){
     .forEach(([r, h]) => { if (top > h) wallBox(r, h, top); });
   WINS.forEach((r, i) => {
     const sill = state.geometry.windowHeights[i].sill/1000, head = state.geometry.windowHeights[i].head/1000;
-    wallBox(r, 0, Math.min(sill, top)); if (top > head) wallBox(r, head, top);
+    wallBox(r, 0, Math.min(sill, top)); if (top > head&&!state.geometry.railingWindows?.includes(i)) wallBox(r, head, top);
     colliders.push([wx(r[0]), wz(r[1]), wx(r[2]), wz(r[3])]);
     const gTop = Math.min(head, top); if (gTop <= sill) return;
     const [x0, y0, x1, y1] = r, hz = (x1-x0) >= (y1-y0), L = M(hz ? x1-x0 : y1-y0), gh = gTop - sill, cx = wx((x0+x1)/2), cz = wz((y0+y1)/2);

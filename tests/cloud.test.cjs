@@ -21,6 +21,17 @@ const passwordA='test-A-long-password-501',passwordB='test-B-long-password-501';
 async function register(env,password=passwordA,label='用户甲'){const r=await call(env,'/api/register','POST',{password,label});assert.equal(r.status,201);return r.data;}
 function plan(x=4000){return {version:2,geometry:{WALLS:[[0,0,x,240,'u']],WINS:[],DOORS:[],SLIDES:[],ROOMS:[]},furniture:[],rooms:{},demolished:[],measures:[]};}
 
+test('cloud: the shared image-priority template retains CAD profiles and railing metadata',async()=>{
+ const env=environment(),auth=await register(env),original=require('../default-plan.js').geometry;
+ const state={version:2,geometry:original,furniture:[],rooms:Object.fromEntries(original.ROOMS.map(r=>[r.id,{name:r.name,mat:r.mat}])),demolished:[],measures:[]};
+ assert.equal((await call(env,'/api/plan','PUT',{baseRevision:null,state},auth.token)).status,200);
+ const saved=(await call(env,'/api/plan','GET',undefined,auth.token)).data.state;
+ assert.deepEqual(saved.geometry.windowProfiles,original.windowProfiles);
+ assert.deepEqual(saved.geometry.SLIDES.map(s=>s.profile),original.SLIDES.map(s=>s.profile));
+ assert.deepEqual(saved.geometry.railingWindows,original.railingWindows);
+ assert.equal(saved.geometry.templateId,original.templateId);
+});
+
 test('cloud: password login, logout and no plaintext passwords in JSON storage',async()=>{
  const env=environment(),auth=await register(env);
  const shortEnv=environment();
