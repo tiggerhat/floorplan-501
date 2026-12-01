@@ -416,6 +416,17 @@
       ]
     ]
   ],
+  "rightBathroom": {
+    "note": "Grey wall footprints and interior/exterior points read from the photo. The far-right crop line is outside the bathroom; the west passage reaches the south wall without a lower jamb.",
+    "greyWallFootprints": [
+      ["east-below-bearing-return", [1149, 485, 1161, 581]],
+      ["south-grey-link", [905, 581, 1051, 593]],
+      ["west-upper-return", [905, 485, 911, 526]]
+    ],
+    "interiorSamples": [[1080, 400], [1040, 535], [1140, 560]],
+    "exteriorSamples": [[1175, 535], [1168, 400], [1000, 400]],
+    "passageSamples": [[909, 537], [909, 570]]
+  },
   "doorHinges": [
     [
       "entry",

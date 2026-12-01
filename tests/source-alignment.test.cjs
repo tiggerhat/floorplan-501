@@ -29,6 +29,30 @@ test('openings leave every traced bearing segment intact',()=>{
   assert.equal(overlap,0,`opening ${r} cuts bearing segment ${w}`);
  }
 });
+test('right bathroom grey walls follow the image and the entry has no invented lower jamb',()=>{
+ const grey=solid.filter(s=>s.rect[4]==='u').map(s=>inPixels(s.rect));
+ for(const [name,expected] of source.rightBathroom.greyWallFootprints){
+  assert.ok(grey.some(actual=>actual.every((v,j)=>Math.abs(v-expected[j])<=tolerance)),name);
+ }
+ for(const p of source.rightBathroom.passageSamples){
+  assert.ok(!solid.some(s=>inside(p,inPixels(s.rect))),`right bathroom passage blocked at source pixel ${p}`);
+ }
+});
+test('right bathroom floor stays inside the east wall and excludes the exterior recess',()=>{
+ const poly=g.ROOMS.find(r=>r.id==='bath3').poly.map(([x,y])=>[xPixel(x),yPixel(y)]);
+ function contains([x,y]){
+  let result=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+   const [xi,yi]=poly[i],[xj,yj]=poly[j];
+   if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)result=!result;
+  }
+  return result;
+ }
+ source.rightBathroom.interiorSamples.forEach(p=>assert.equal(contains(p),true,`missing bathroom floor at source pixel ${p}`));
+ source.rightBathroom.exteriorSamples.forEach(p=>assert.equal(contains(p),false,`bathroom floor outside its wall at source pixel ${p}`));
+ const innerEast=source.rightBathroom.greyWallFootprints[0][1][0];
+ assert.ok(poly.every(([x])=>x<=innerEast+tolerance),'floor must stop at the source-photo inner face of the east wall');
+});
 test('entry and stair hinges agree with source; stair doors span the landing horizontally',()=>{
  g.DOORS.forEach((d,i)=>{const [name,x,y]=source.doorHinges[i];assert.ok(Math.abs(xPixel(d.h[0])-x)<=tolerance&&Math.abs(yPixel(d.h[1])-y)<=tolerance,name);});
  assert.equal(g.DOORS[0].len,1200);
