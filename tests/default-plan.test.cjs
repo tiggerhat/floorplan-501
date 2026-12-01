@@ -20,7 +20,7 @@ test('original 501 template preserves all three marked dimension chains and orie
   assert.ok(byId('kitchen').at[0]>11000&&byId('kitchen').at[1]<5550);
   assert.ok(['bath2','mbath','bath3'].every(id=>byId(id)));
   assert.equal(g.SLIDES.length,2);
-  assert.equal(g.windowStyles.filter(s=>s.style==='bay').length,12);
+  assert.equal(g.windowStyles.filter(s=>s.style==='bay').length,11);
   assert.ok(g.ROOMS.filter(r=>r.category==='common').every(r=>r.counted===false));
   assert.deepEqual(G.normalize(JSON.parse(JSON.stringify(g))),g);
 });
@@ -30,7 +30,7 @@ test('traced bearing wall landmarks survive opening cuts and deleting a window r
     assert.ok(solids.some(({rect:r})=>r[4]==='s'&&x>=r[0]&&x<r[2]&&y>=r[1]&&y<r[3]),`Missing bearing wall at ${x},${y}`);
   }
   // The west bathroom window restores a grey host, never a new bearing segment.
-  const i=g.WINS.findIndex(r=>r[0]===1000&&r[1]===4450),r=g.WINS[i];
+  const i=g.WINS.findIndex(r=>r[0]===1000&&r[1]===4400),r=g.WINS[i];
   const covers=parts=>parts.some(({rect:w})=>w[0]<=r[0]&&w[1]<=r[1]&&w[2]>=r[2]&&w[3]>=r[3]);
   assert.equal(covers(solids),false);
   assert.equal(covers(G.solidRects(G.remove(g,'window',i))),true);
@@ -67,7 +67,7 @@ test('CAD frame/track profiles resize with their opening and reject nonnumeric S
  assert.deepEqual(OpeningProfiles.lines({vertical:false,lines:[[0,.25,1,.25]]},[100,200,300,2200]),[[250,200,250,2200]]);
  const track=g.SLIDES[0].profile.lines.flatMap(l=>[l[1],l[3]]);
  assert.ok(Math.abs((Math.max(...track)-Math.min(...track))*200-125)<.001,'CAD track depth must stay 125 mm inside its 200 mm host wall');
- assert.deepEqual(g.railingWindows,[16,17,18,19,20,21]);
+ assert.deepEqual(g.railingWindows,[15,16,17,18,19,20]);
  assert.ok(g.railingWindows.every(j=>g.windowHeights[j].head===1100));
  assert.equal(OpeningProfiles.svg([[0,0,'<script>',1]],r,''),null);
  assert.equal(OpeningProfiles.svg([[0,0,Infinity,1]],r,''),null);

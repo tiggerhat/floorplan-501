@@ -10,7 +10,7 @@
 <title>501 户型编辑器</title>
 <link rel="stylesheet" href="geometry-editor.css?v=2.1.0">
 <script src="geometry-core.js?v=3.2.0"></script>
-<script src="default-plan.js?v=4.0.0"></script>
+<script src="default-plan.js?v=4.0.1"></script>
 <script src="opening-profiles.js?v=4.0.0"></script>
 <link rel="stylesheet" href="cloud-sync.css?v=3.0.0">
 <script src="cloud-config.js?v=3.0.0"></script>
@@ -409,7 +409,7 @@ function syncGeometryArrays(){
   const arrays={WALLS,WINS,DOORS,SLIDES,ROOMS};
   FloorGeometry.keys.forEach(k=>arrays[k].splice(0,arrays[k].length,...state.geometry[k]));
   const bounds=FloorGeometry.bounds(state.geometry);
-  if(state.geometry.templateId===DefaultFloorplan501.id){
+  if(DefaultFloorplan501.isOriginalTemplate(state.geometry)){
     const right=Math.max(bounds.x+bounds.w,17000),bottom=Math.max(bounds.y+bounds.h,22350);
     bounds.x=Math.min(bounds.x,-2400);bounds.y=Math.min(bounds.y,-2600);
     bounds.w=right-bounds.x;bounds.h=bottom-bounds.y;
@@ -692,11 +692,15 @@ function renderFacilities(){
   // Conventional stair/elevator symbols follow their editable room boundaries.
   $('#gFacilities').innerHTML+=ROOMS.filter(r=>r.category==='common'&&(r.id==='stairs'||r.id==='lift1'||r.id==='lift2')).map(r=>{
     const xs=r.poly.map(p=>p[0]),ys=r.poly.map(p=>p[1]);
-    const x=Math.min(...xs)+180,y=Math.min(...ys)+180,w=Math.max(...xs)-x-180,h=Math.max(...ys)-y-180;
+    const inset=r.id==='stairs'?30:180;
+    const x=Math.min(...xs)+inset,y=Math.min(...ys)+inset,w=Math.max(...xs)-x-inset,h=Math.max(...ys)-y-inset;
     const stroke='fill="none" stroke="#8f9697" stroke-width="1" vector-effect="non-scaling-stroke"';
     if(r.id==='stairs'){
-      const mid=y+h/2;
-      return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" ${stroke}/><path d="M${x} ${mid}H${x+w}" ${stroke}/>${Array.from({length:13},(_,i)=>`<path d="M${x+w*i/12} ${y}V${y+h}" ${stroke}/>`).join('')}</g>`;
+      const mid=y+h/2,landing=Number.isFinite(r.stairLayout?.landing)?Math.max(0,Math.min(w*.45,r.stairLayout.landing)):0;
+      const flightX=Math.min(...xs)+Math.max(inset,landing),depth=Number.isFinite(r.stairLayout?.treadDepth)?Math.max(50,r.stairLayout.treadDepth):(x+w-flightX)/12;
+      const count=Math.min(120,Math.floor((x+w-flightX)/depth)+1),gap=Math.min(70,h*.1);
+      const treads=Array.from({length:count},(_,i)=>{const xx=flightX+i*depth;return `<path d="M${xx} ${y}V${mid-gap}M${xx} ${mid+gap}V${y+h}" ${stroke}/>`;}).join('');
+      return `<g data-stair-layout="${landing?'with-landing':'legacy'}" pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="${h}" ${stroke}/>${[-gap,0,gap].map(d=>`<path d="M${flightX} ${mid+d}H${x+w}" ${stroke}/>`).join('')}${treads}</g>`;
     }
     const size=Math.min(w,h);
     return `<g pointer-events="none"><rect x="${x}" y="${y}" width="${size}" height="${size}" ${stroke}/><path d="M${x} ${y}l${size} ${size}m${-size} 0l${size} ${-size}" ${stroke}/></g>`;
@@ -783,7 +787,7 @@ function renderDims(){
   };
   const g = $('#gDims');
   const bx=BOUNDS.x+2000,by=BOUNDS.y+1800,bw=BOUNDS.w-4000,bh=BOUNDS.h-4300;
-  if(state.geometry.templateId===DefaultFloorplan501.id){
+  if(DefaultFloorplan501.isOriginalTemplate(state.geometry)){
     const {top,left,bottom}=DefaultFloorplan501.dimensions;
     g.innerHTML=chain(true,top.at,top.start,top.segments)+chain(false,left.at,left.start,left.segments)+chain(true,bottom.at,bottom.start,bottom.segments)
       + `<text x="7600" y="-2100" font-size="220" text-anchor="middle">${tr('501 · 原图标注尺寸（mm）','501 · Original drawing dimensions (mm)')}</text>`
